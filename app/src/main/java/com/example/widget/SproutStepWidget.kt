@@ -251,30 +251,8 @@ class SproutStepWidgetReceiver : GlanceAppWidgetReceiver() {
 object SproutWidgetUpdater {
     suspend fun refreshAll(context: Context) {
         val appContext = context.applicationContext
-        runCatching {
-            SproutStepWidget().updateAll(appContext)
-        }
-        runCatching {
-            AceMoodWidget().updateAll(appContext)
-        }
-        runCatching {
-            val manager = android.appwidget.AppWidgetManager.getInstance(appContext)
-            val sproutIds = manager.getAppWidgetIds(android.content.ComponentName(appContext, SproutStepWidgetReceiver::class.java))
-            if (sproutIds.isNotEmpty()) {
-                val intent = android.content.Intent(appContext, SproutStepWidgetReceiver::class.java).apply {
-                    action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, sproutIds)
-                }
-                appContext.sendBroadcast(intent)
-            }
-            val aceIds = manager.getAppWidgetIds(android.content.ComponentName(appContext, AceMoodWidgetReceiver::class.java))
-            if (aceIds.isNotEmpty()) {
-                val intent = android.content.Intent(appContext, AceMoodWidgetReceiver::class.java).apply {
-                    action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, aceIds)
-                }
-                appContext.sendBroadcast(intent)
-            }
-        }
+        AceMoodWidget.refreshSnapshot(appContext)
+        SproutStepWidget().updateAll(appContext)
+        AceMoodWidget().updateAll(appContext)
     }
 }

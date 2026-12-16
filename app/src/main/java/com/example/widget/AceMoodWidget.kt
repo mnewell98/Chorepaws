@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,9 @@ import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.DogMoodStage
 import com.example.data.repository.SproutStepRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 
 @DrawableRes
 fun aceMoodDrawableRes(stage: DogMoodStage): Int = when (stage) {
@@ -100,83 +104,113 @@ class AceMoodWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val (moodStage, moodBitmap, dogName) = withContext(Dispatchers.IO) {
-            val appContext = context.applicationContext
-            val repo = SproutStepRepository.getInstance(appContext) {
-                SproutWidgetUpdater.refreshAll(appContext)
-            }
-            repo.ensureSeeded()
-            repo.syncDailyResetIfNeeded()
-            val prefs = UserPreferencesDataStore(appContext).getPreferencesOnce()
-            val history = SproutStepDatabase.getInstance(appContext)
-                .sproutStepDao()
-                .getAllDailyProgressOnce()
-            val (stage, _) = repo.computeDogMood(history, prefs)
-            val imageUri = if (prefs.isCustomCompanionActive) {
-                prefs.customCompanion.imageUriFor(stage).takeIf(String::isNotBlank)
-            } else {
-                null
-            }
-            val fallbackDrawable = companionMoodDrawableRes(prefs.companionBreed, stage)
-            val bitmap = imageUri?.let { decodeDownsampledAceBitmap(appContext, fallbackDrawable, it) }
-                ?: decodeDownsampledAceBitmap(appContext, fallbackDrawable)
-            val companionName = if (prefs.isCustomCompanionActive) {
-                prefs.customCompanion.customName
-            } else {
-                prefs.dogName
-            }
-            Triple(stage, bitmap, companionName)
-        }
+        val initialSnapshot = loadAndPublishSnapshot(context)
 
         provideContent {
+            val latestSnapshot by snapshot.collectAsState()
+            val visibleSnapshot = latestSnapshot ?: initialSnapshot
             GlanceTheme {
-                AceMoodWidgetBody(stage = moodStage, bitmap = moodBitmap, dogName = dogName)
+                AceMoodWidgetBody(
+                    stage = visibleSnapshot.stage,
+                    bitmap = visibleSnapshot.bitmap,
+                    dogName = visibleSnapshot.dogName
+                )
             }
         }
     }
 
-    private fun decodeDownsampledAceBitmap(
-        context: Context,
-        @DrawableRes resId: Int,
-        imageUri: String? = null
-    ): Bitmap? {
-        return runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            if (imageUri == null) {
-                BitmapFactory.decodeResource(context.resources, resId, bounds)
-            } else {
-                context.contentResolver.openInputStream(Uri.parse(imageUri))?.use {
-                    BitmapFactory.decodeStream(it, null, bounds)
+    companion object {
+        private val snapshot = MutableStateFlow<AceMoodSnapshot?>(null)
+        private val snapshotGeneration = AtomicLong()
+
+        suspend fun refreshSnapshot(context: Context) {
+            loadAndPublishSnapshot(context.applicationContext)
+        }
+
+        private suspend fun loadAndPublishSnapshot(context: Context): AceMoodSnapshot {
+            val generation = snapshotGeneration.incrementAndGet()
+            val currentSnapshot = withContext(Dispatchers.IO) {
+                val appContext = context.applicationContext
+                val repo = SproutStepRepository.getInstance(appContext) {
+                    SproutWidgetUpdater.refreshAll(appContext)
                 }
-            }
-            val targetPx = 180
-            var sampleSize = 1
-            while (bounds.outWidth / sampleSize > targetPx * 2 &&
-                bounds.outHeight / sampleSize > targetPx * 2
-            ) {
-                sampleSize *= 2
-            }
-            val decodeOpts = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.RGB_565
-            }
-            val decoded = if (imageUri == null) {
-                BitmapFactory.decodeResource(context.resources, resId, decodeOpts)
-            } else {
-                context.contentResolver.openInputStream(Uri.parse(imageUri))?.use {
-                    BitmapFactory.decodeStream(it, null, decodeOpts)
+                repo.ensureSeeded()
+                repo.syncDailyResetIfNeeded()
+                val prefs = UserPreferencesDataStore(appContext).getPreferencesOnce()
+                val history = SproutStepDatabase.getInstance(appContext)
+                    .sproutStepDao()
+                    .getAllDailyProgressOnce()
+                val (stage, _) = repo.computeDogMood(history, prefs)
+                val imageUri = if (prefs.isCustomCompanionActive) {
+                    prefs.customCompanion.imageUriFor(stage).takeIf(String::isNotBlank)
+                } else {
+                    null
                 }
-            } ?: return@runCatching null
-            if (decoded.width > targetPx || decoded.height > targetPx) {
-                val scaled = Bitmap.createScaledBitmap(decoded, targetPx, targetPx, true)
-                if (scaled !== decoded) decoded.recycle()
-                scaled
-            } else {
-                decoded
+                val fallbackDrawable = companionMoodDrawableRes(prefs.companionBreed, stage)
+                val bitmap = imageUri?.let { decodeDownsampledAceBitmap(appContext, fallbackDrawable, it) }
+                    ?: decodeDownsampledAceBitmap(appContext, fallbackDrawable)
+                val companionName = if (prefs.isCustomCompanionActive) {
+                    prefs.customCompanion.customName
+                } else {
+                    prefs.dogName
+                }
+                AceMoodSnapshot(stage, bitmap, companionName)
             }
-        }.getOrNull()
+            if (snapshotGeneration.get() == generation) {
+                snapshot.value = currentSnapshot
+            }
+            return currentSnapshot
+        }
+
+        private fun decodeDownsampledAceBitmap(
+            context: Context,
+            @DrawableRes resId: Int,
+            imageUri: String? = null
+        ): Bitmap? {
+            return runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                if (imageUri == null) {
+                    BitmapFactory.decodeResource(context.resources, resId, bounds)
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(imageUri))?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                }
+                val targetPx = 180
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > targetPx * 2 &&
+                    bounds.outHeight / sampleSize > targetPx * 2
+                ) {
+                    sampleSize *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                val decoded = if (imageUri == null) {
+                    BitmapFactory.decodeResource(context.resources, resId, decodeOpts)
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(imageUri))?.use {
+                        BitmapFactory.decodeStream(it, null, decodeOpts)
+                    }
+                } ?: return@runCatching null
+                if (decoded.width > targetPx || decoded.height > targetPx) {
+                    val scaled = Bitmap.createScaledBitmap(decoded, targetPx, targetPx, true)
+                    if (scaled !== decoded) decoded.recycle()
+                    scaled
+                } else {
+                    decoded
+                }
+            }.getOrNull()
+        }
     }
 }
+
+private data class AceMoodSnapshot(
+    val stage: DogMoodStage,
+    val bitmap: Bitmap?,
+    val dogName: String
+)
 
 @Composable
 private fun AceMoodWidgetBody(

@@ -1,19 +1,44 @@
 *.iml
-.gradle
-.kotlin
+/.gradle/
+/.kotlin/
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+/.idea/
 .DS_Store
-/build
+/build/
+/app/build/
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 .env
 debug.keystore
 .android-preview/
+
+# AI Studio-generated plans, logs, and media
+/.aistudio/
+
+# Local archives and generated Android packages
+/Pawgress.zip
+*.apk
+*.aab
+*.ap_
+
+# Signing material and private keys
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+
+# Local env files; keep the documented template
+.env.*
+!.env.example
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~

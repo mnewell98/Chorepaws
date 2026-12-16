@@ -54,8 +54,15 @@ data class StepCompletionOutcome(
 class SproutStepRepository(
     private val dao: SproutStepDao,
     private val prefsStore: UserPreferencesDataStore,
-    private val onWidgetSyncRequested: suspend () -> Unit = {}
+    initialWidgetSyncRequested: suspend () -> Unit = {}
 ) {
+    @Volatile
+    private var onWidgetSyncRequested: suspend () -> Unit = initialWidgetSyncRequested
+
+    internal fun registerWidgetSyncCallback(callback: suspend () -> Unit) {
+        onWidgetSyncRequested = callback
+    }
+
     private val _currentDateKey = MutableStateFlow(todayDateKey())
     val currentDateKeyFlow: StateFlow<String> = _currentDateKey.asStateFlow()
 
@@ -698,15 +705,19 @@ class SproutStepRepository(
 
         fun getInstance(
             context: Context,
-            onWidgetSyncRequested: suspend () -> Unit = {}
+            onWidgetSyncRequested: (suspend () -> Unit)? = null
         ): SproutStepRepository {
-            return INSTANCE ?: synchronized(this) {
+            val repository = INSTANCE ?: synchronized(this) {
                 INSTANCE ?: SproutStepRepository(
                     dao = SproutStepDatabase.getInstance(context).sproutStepDao(),
                     prefsStore = UserPreferencesDataStore(context.applicationContext),
-                    onWidgetSyncRequested = onWidgetSyncRequested
+                    initialWidgetSyncRequested = onWidgetSyncRequested ?: {}
                 ).also { INSTANCE = it }
             }
+            if (onWidgetSyncRequested != null) {
+                repository.registerWidgetSyncCallback(onWidgetSyncRequested)
+            }
+            return repository
         }
 
         fun todayDateKey(): String = formatDateKey(Calendar.getInstance())

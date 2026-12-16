@@ -591,18 +591,12 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
     fun setCompanionBreed(breed: CompanionBreed) {
         viewModelScope.launch {
             repository.setCompanionBreed(breed)
-            SproutWidgetUpdater.refreshAll(appContext)
-            delay(150)
-            SproutWidgetUpdater.refreshAll(appContext)
         }
     }
 
     fun setCustomCompanion(config: CustomCompanionConfig) {
         viewModelScope.launch {
             repository.setCustomCompanion(config)
-            SproutWidgetUpdater.refreshAll(appContext)
-            delay(150)
-            SproutWidgetUpdater.refreshAll(appContext)
         }
     }
 }
