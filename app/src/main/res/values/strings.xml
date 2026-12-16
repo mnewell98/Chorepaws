@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Pawgress</string>
     <string name="widget_description">Quick-complete your next tiny step right from your home screen.</string>
-    <string name="ace_widget_description">1x1 cartoon face of Ace showing his 5-stage mood from crying to ecstatic as you complete tasks.</string>
+    <string name="ace_widget_description">Small face widget showing your selected companion\'s 5-stage mood.</string>
 
     <!-- Navigation -->
     <string name="nav_today">Today</string>
@@ -22,7 +22,7 @@
     <string name="spotlight_done_cta">Done!</string>
     <string name="spotlight_skip_cta">Try Another</string>
     <string name="all_done_title">You did enough today</string>
-    <string name="all_done_body">Ace is curled up happy beside you. Rest counts too—add a chore only if you feel like it.</string>
+    <string name="all_done_body">%1$s is curled up happy beside you. Rest counts too—add a chore only if you feel like it.</string>
 
     <!-- Chores & Templates -->
     <string name="add_chore_fab">Add Chore</string>
@@ -31,7 +31,7 @@
     <string name="templates_subtitle">Pre-broken into tiny, zero-pressure steps. Tap once to add to Today.</string>
 
     <!-- Rewards & Ace Care -->
-    <string name="rewards_title">Ace\'s Care &amp; Rewards</string>
+    <string name="rewards_title">%1$s\'s Care &amp; Rewards</string>
     <string name="daily_chest_title">Daily Treat Box</string>
     <string name="open_chest_cta">Open Daily Treat Box</string>
     <string name="chest_claimed_label">Today\'s treat box opened</string>
@@ -39,5 +39,5 @@
     <!-- Settings & Widget -->
     <string name="settings_title">Themes &amp; Gentle Care</string>
     <string name="pin_widget_cta">Pin Task Widget (4x2)</string>
-    <string name="pin_ace_widget_cta">Pin Ace Face Widget (1x1)</string>
+    <string name="pin_ace_widget_cta">Pin Companion Mood Widget (1x1)</string>
 </resources>

@@ -17,6 +17,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.local.SproutStepDatabase
 import com.example.data.local.UserPreferencesDataStore
+import com.example.data.model.activeCompanionName
 import com.example.data.repository.SproutStepRepository
 
 class GentleReminderWorker(
@@ -57,7 +58,7 @@ class GentleReminderWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "Gentle check-in from ${prefs.dogName}"
+        val title = "Gentle check-in from ${prefs.activeCompanionName}"
         val body = if (spotlight != null) {
             "No pressure at all—want to try one tiny step? \"${spotlight.step.description}\""
         } else {

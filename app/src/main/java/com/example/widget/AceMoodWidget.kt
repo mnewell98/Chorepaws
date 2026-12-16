@@ -41,6 +41,7 @@ import com.example.R
 import com.example.data.local.SproutStepDatabase
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.DogMoodStage
+import com.example.data.model.activeCompanionName
 import com.example.data.repository.SproutStepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,12 +150,7 @@ class AceMoodWidget : GlanceAppWidget() {
                 val fallbackDrawable = companionMoodDrawableRes(prefs.companionBreed, stage)
                 val bitmap = imageUri?.let { decodeDownsampledAceBitmap(appContext, fallbackDrawable, it) }
                     ?: decodeDownsampledAceBitmap(appContext, fallbackDrawable)
-                val companionName = if (prefs.isCustomCompanionActive) {
-                    prefs.customCompanion.customName
-                } else {
-                    prefs.dogName
-                }
-                AceMoodSnapshot(stage, bitmap, companionName)
+                AceMoodSnapshot(stage, bitmap, prefs.activeCompanionName)
             }
             if (snapshotGeneration.get() == generation) {
                 snapshot.value = currentSnapshot

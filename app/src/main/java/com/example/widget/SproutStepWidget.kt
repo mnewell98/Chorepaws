@@ -43,6 +43,7 @@ import com.example.data.model.CustomColorSchemeConfig
 import com.example.data.model.DarkModePreference
 import com.example.data.model.NextTinyStepSpotlight
 import com.example.data.model.ThemePalette
+import com.example.data.model.activeCompanionName
 import com.example.data.repository.SproutStepRepository
 import com.example.ui.theme.schemeFor
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +91,7 @@ class SproutStepWidget : GlanceAppWidget() {
                 streakDays = streak.currentStreakDays,
                 palette = prefs.themePalette,
                 isDark = isDark,
-                dogName = prefs.dogName,
+                dogName = prefs.activeCompanionName,
                 customColors = prefs.customColors
             )
         }

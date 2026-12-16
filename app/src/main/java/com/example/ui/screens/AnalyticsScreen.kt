@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.activeCompanionName
+import com.example.data.model.titleFor
 import com.example.ui.SproutUiState
 import com.example.ui.theme.LocalSproutColors
 
@@ -119,8 +121,8 @@ fun AnalyticsScreen(
                 )
                 StatCard(
                     title = "Companion",
-                    value = prefs.companionBreed.displayName,
-                    subtitle = "Bond: ${uiState.dogBondLevel.title}",
+                    value = prefs.activeCompanionName,
+                    subtitle = "Bond: ${uiState.dogBondLevel.titleFor(prefs.activeCompanionName)}",
                     icon = Icons.Rounded.Pets,
                     modifier = Modifier.weight(1f)
                 )

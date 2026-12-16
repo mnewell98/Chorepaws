@@ -25,6 +25,7 @@ import com.example.data.model.StreakSummary
 import com.example.data.model.ThemePalette
 import com.example.data.model.UnlockedRewardEntity
 import com.example.data.model.UserPreferences
+import com.example.data.model.activeCompanionName
 import com.example.data.model.reactionFor
 import com.example.data.repository.SproutStepRepository
 import com.example.notifications.MidnightResetScheduler
@@ -230,11 +231,11 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
                 val nextRemaining = (current.remainingSeconds - 1).coerceAtLeast(0)
                 if (nextRemaining == 0) {
                     timerState.value = current.copy(remainingSeconds = 0, isRunning = false)
-                    val dogName = uiState.value.preferences.dogName
+                    val companionName = uiState.value.preferences.activeCompanionName
                     _celebrations.tryEmit(
                         CelebrationBanner(
                             headline = "Timer finished!",
-                            subtext = "You gave that step real focus—$dogName is proud of you!",
+                            subtext = "You gave that step real focus—$companionName is proud of you!",
                             burstIntensity = 1
                         )
                     )
@@ -255,13 +256,13 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             resetStepTimer()
             val outcome = repository.completeTinyStep(stepId) ?: return@launch
-            val dogName = uiState.value.preferences.dogName
+            val companionName = uiState.value.preferences.activeCompanionName
             val headline = when {
                 outcome.dailyGoalJustMet -> "Daily Goal Met! Treat Box Ready!"
                 outcome.choreCompleted -> "Chore Complete! +${outcome.treatsGained} Treats"
-                else -> "+${outcome.treatsGained} Treats for $dogName"
+                else -> "+${outcome.treatsGained} Treats for $companionName"
             }
-            val subtext = if (dogName == "Ace") outcome.affirmation else outcome.affirmation.replace("Ace", dogName)
+            val subtext = outcome.affirmation.replace("Ace", companionName)
             _celebrations.tryEmit(
                 CelebrationBanner(
                     headline = headline,
@@ -295,15 +296,15 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
             }
             val outcome = repository.toggleTinyStep(stepId)
             if (outcome != null) {
-                val dogName = uiState.value.preferences.dogName
+                val companionName = uiState.value.preferences.activeCompanionName
                 val headline = if (outcome.dailyGoalJustMet) {
                     "Daily Goal Met! Treat Box Ready!"
                 } else if (outcome.choreCompleted) {
                     "Whole Chore Done! +${outcome.treatsGained} Treats"
                 } else {
-                    "+${outcome.treatsGained} Treats for $dogName"
+                    "+${outcome.treatsGained} Treats for $companionName"
                 }
-                val subtext = if (dogName == "Ace") outcome.affirmation else outcome.affirmation.replace("Ace", dogName)
+                val subtext = outcome.affirmation.replace("Ace", companionName)
                 _celebrations.tryEmit(
                     CelebrationBanner(
                         headline = headline,
@@ -318,13 +319,13 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
 
     fun performDogCare(action: DogCareAction) {
         viewModelScope.launch {
-            val dogName = uiState.value.preferences.dogName
+            val companionName = uiState.value.preferences.activeCompanionName
             val ok = repository.performDogCare(action)
             if (ok) {
                 _celebrations.tryEmit(
                     CelebrationBanner(
                         headline = "${action.title}!",
-                        subtext = action.reactionFor(dogName),
+                        subtext = action.reactionFor(companionName),
                         burstIntensity = 2
                     )
                 )
@@ -332,7 +333,7 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
                 _celebrations.tryEmit(
                     CelebrationBanner(
                         headline = "Need ${action.costTreats} Treats",
-                        subtext = "Complete tiny steps (+10 to +25 Treats) to spoil $dogName!",
+                        subtext = "Complete tiny steps (+10 to +25 Treats) to spoil $companionName!",
                         burstIntensity = 0
                     )
                 )
@@ -507,8 +508,8 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
     fun claimDailyChest() {
         viewModelScope.launch {
             val reward = repository.claimDailyChest() ?: return@launch
-            val dogName = uiState.value.preferences.dogName
-            val desc = if (dogName == "Ace") reward.description else reward.description.replace("Ace", dogName)
+            val companionName = uiState.value.preferences.activeCompanionName
+            val desc = reward.description.replace("Ace", companionName)
             _celebrations.tryEmit(
                 CelebrationBanner(
                     headline = "Unlocked: ${reward.title}!",

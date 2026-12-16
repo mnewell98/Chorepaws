@@ -674,7 +674,7 @@ fun CustomizeScreen(
                 }
             }
 
-            // 5. Home Screen Companion Widgets (Both 4x2 Task Widget & 1x1 Ace Mood Face Widget)
+            // 5. Home Screen Companion Widgets (Both 4x2 Task Widget & 1x1 Companion Mood Widget)
             item {
                 Card(
                     shape = RoundedCornerShape(24.dp),
@@ -693,7 +693,7 @@ fun CustomizeScreen(
                             Text("Home Screen Companion Widgets", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            text = "Place the 1x1 Ace Mood Face right alongside your app icons, or add the quick-complete Next Tiny Step card.",
+                            text = "Place the 1x1 Companion Mood Widget alongside your app icons, or add the quick-complete Next Tiny Step card.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -702,7 +702,7 @@ fun CustomizeScreen(
                             onClick = {
                                 requestPinWidget(
                                     AceMoodWidgetReceiver::class.java,
-                                    "Ace Face Widget (1x1)"
+                                    "Companion Mood Widget (1x1)"
                                 )
                             },
                             shape = RoundedCornerShape(16.dp),

@@ -8,7 +8,7 @@ object StarterTemplates {
             category = "Self-Care",
             iconKey = "spa",
             energyLevel = EnergyLevel.LOW,
-            encouragingNote = "Zero heavy lifting—just a gentle nudge for you and Ace.",
+            encouragingNote = "Zero heavy lifting—just a gentle nudge to help you get started.",
             steps = listOf(
                 TemplateStep("Take three slow, deep breaths right where you are", "30 sec"),
                 TemplateStep("Grab one glass or bottle of water and take a sip", "30 sec"),
@@ -145,9 +145,9 @@ object StarterTemplates {
     )
 
     val positiveAffirmations: List<String> = listOf(
-        "Tiny step done! Ace is wagging his tail for those treats!",
+        "Tiny step done! Ace is excited about those treats!",
         "Gentle momentum! Look at Ace's ears perk up.",
-        "You broke through the friction—Ace is wagging his tail!",
+        "You broke through the friction—Ace is glowing with pride!",
         "One small win, zero pressure. Treats added!",
         "Ace's mood just brightened up!",
         "Every micro-step makes today lighter for both of you."

@@ -91,11 +91,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.ChoreWithSteps
-import com.example.data.model.CompanionBreed
 import com.example.data.model.EnergyLevel
 import com.example.data.model.NextTinyStepSpotlight
 import com.example.data.model.RepeatFrequency
 import com.example.data.model.TinyStepEntity
+import com.example.data.model.activeCompanionName
 import com.example.data.model.messageFor
 import com.example.data.model.parseDurationHintSeconds
 import com.example.ui.SproutUiState
@@ -133,7 +133,7 @@ fun TodayScreen(
     val sproutColors = LocalSproutColors.current
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = uiState.preferences.hapticsEnabled
-    val dogName = uiState.preferences.dogName
+    val companionName = uiState.preferences.activeCompanionName
     val dailyGoal = uiState.preferences.dailyStepGoal
     val stepsToday = uiState.todayProgress.stepsCompleted
     val chestReady = stepsToday >= dailyGoal && !uiState.todayProgress.chestClaimed
@@ -157,7 +157,7 @@ fun TodayScreen(
             // 2. Daily Progress Bar & Reward Chest Callout
             item {
                 DailyGoalProgressCard(
-                    dogName = dogName,
+                    companionName = companionName,
                     stepsToday = stepsToday,
                     dailyGoal = dailyGoal,
                     chestReady = chestReady,
@@ -188,7 +188,7 @@ fun TodayScreen(
                     )
                 } else {
                     AllDoneRestCard(
-                        dogName = dogName,
+                        companionName = companionName,
                         onBrowseTemplates = onOpenTemplates
                     )
                 }
@@ -315,6 +315,7 @@ private fun CompanionGreetingCard(
     onOpenRewards: () -> Unit
 ) {
     val sproutColors = LocalSproutColors.current
+    val companionName = uiState.preferences.activeCompanionName
     val greeting = remember(uiState.todayProgress.dateKey) {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
@@ -351,7 +352,6 @@ private fun CompanionGreetingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                val activeCompanionName = if (uiState.preferences.isCustomCompanionActive) uiState.preferences.customCompanion.customName else if (uiState.preferences.companionBreed == CompanionBreed.ACE) uiState.preferences.dogName else uiState.preferences.companionBreed.displayName
                 Box(
                     modifier = Modifier
                         .size(82.dp)
@@ -389,7 +389,7 @@ private fun CompanionGreetingCard(
                             shape = CircleShape
                         ) {
                             Text(
-                                text = "$activeCompanionName: ${uiState.dogMood.title}",
+                                text = "$companionName: ${uiState.dogMood.title}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -399,7 +399,7 @@ private fun CompanionGreetingCard(
                         }
                     }
                     Text(
-                        text = uiState.dogMood.messageFor(activeCompanionName),
+                        text = uiState.dogMood.messageFor(companionName),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -471,7 +471,7 @@ private fun CompanionGreetingCard(
 
 @Composable
 private fun DailyGoalProgressCard(
-    dogName: String,
+    companionName: String,
     stepsToday: Int,
     dailyGoal: Int,
     chestReady: Boolean,
@@ -518,10 +518,10 @@ private fun DailyGoalProgressCard(
             ) {
                 Text(
                     text = when {
-                        chestClaimed -> "$dogName's treat box opened—he's ecstatic!"
-                        chestReady -> "$dogName's Daily Treat Box is ready to open!"
-                        stepsToday == 0 -> "Just 1 tiny step earns Treats to feed $dogName."
-                        else -> "${(dailyGoal - stepsToday).coerceAtLeast(1)} more tiny step(s) for $dogName's treat box."
+                        chestClaimed -> "Treat box opened—$companionName is ecstatic!"
+                        chestReady -> "$companionName's Daily Treat Box is ready to open!"
+                        stepsToday == 0 -> "Just 1 tiny step earns Treats to care for $companionName."
+                        else -> "${(dailyGoal - stepsToday).coerceAtLeast(1)} more tiny step(s) for $companionName's treat box."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -756,7 +756,7 @@ private fun NextTinyStepSpotlightCard(
 
 @Composable
 private fun AllDoneRestCard(
-    dogName: String,
+    companionName: String,
     onBrowseTemplates: () -> Unit
 ) {
     Card(
@@ -785,9 +785,7 @@ private fun AllDoneRestCard(
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = stringResource(R.string.all_done_body).let {
-                    if (dogName == "Ace") it else it.replace("Ace", dogName)
-                },
+                text = stringResource(R.string.all_done_body, companionName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

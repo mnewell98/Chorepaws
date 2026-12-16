@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,11 +51,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.model.CompanionBreed
 import com.example.data.model.DayStatusDot
 import com.example.data.model.DogCareAction
 import com.example.data.model.DogMoodStage
 import com.example.data.model.UnlockedRewardEntity
+import com.example.data.model.activeCompanionName
+import com.example.data.model.messageFor
+import com.example.data.model.subtitleFor
+import com.example.data.model.titleFor
 import com.example.ui.SproutUiState
 import com.example.ui.components.BotanicalProgressBar
 import com.example.ui.components.CompanionAvatarView
@@ -75,6 +79,7 @@ fun RewardsScreen(
     val stepsToday = uiState.todayProgress.stepsCompleted
     val chestReady = stepsToday >= dailyGoal && !uiState.todayProgress.chestClaimed
     val treats = uiState.preferences.treatsBalance
+    val activeCompanionName = uiState.preferences.activeCompanionName
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -85,36 +90,33 @@ fun RewardsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.rewards_title),
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                    Surface(
-                        color = sproutColors.rewardGoldContainer,
-                        shape = CircleShape
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    if (maxWidth < 440.dp) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Pets,
-                                contentDescription = null,
-                                tint = sproutColors.rewardGold,
-                                modifier = Modifier.size(16.dp)
-                            )
                             Text(
-                                text = "$treats Treats",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = sproutColors.onRewardGoldContainer
+                                text = stringResource(R.string.rewards_title, activeCompanionName),
+                                style = MaterialTheme.typography.headlineMedium
                             )
+                            TreatsBalancePill(
+                                treats = treats,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.rewards_title, activeCompanionName),
+                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TreatsBalancePill(treats = treats)
                         }
                     }
                 }
@@ -168,17 +170,12 @@ fun RewardsScreen(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
-                                val activeCompanionName = when {
-                                    uiState.preferences.isCustomCompanionActive -> uiState.preferences.customCompanion.customName
-                                    uiState.preferences.companionBreed == CompanionBreed.ACE -> uiState.preferences.dogName
-                                    else -> uiState.preferences.companionBreed.displayName
-                                }
                                 Text(
                                     text = "$activeCompanionName's Mood",
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
-                                    text = uiState.dogMood.message,
+                                    text = uiState.dogMood.messageFor(activeCompanionName),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -223,15 +220,15 @@ fun RewardsScreen(
                 }
             }
 
-            // 2. Feed & Do Things For Ace
+            // 2. Feed & Do Things For The Companion
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Feed & Spoil Ace",
+                        text = "Feed & Spoil $activeCompanionName",
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
-                        text = "Spend Treats earned from tiny steps to feed Ace, play fetch, and lift his mood!",
+                        text = "Spend Treats earned from tiny steps to care for $activeCompanionName, play, and lift their mood!",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -342,9 +339,9 @@ fun RewardsScreen(
                         Text(
                             text = when {
                                 uiState.todayProgress.chestClaimed ->
-                                    "You opened today's treat box! Ace got extra snacks and a new toy."
+                                    "You opened today's treat box! $activeCompanionName got extra treats and a new toy."
                                 chestReady ->
-                                    "Ready to open! Tap below for +35 bonus Treats and a toy keepsake for Ace."
+                                    "Ready to open! Tap below for +35 bonus Treats and a toy keepsake for $activeCompanionName."
                                 else ->
                                     "Complete ${(dailyGoal - stepsToday).coerceAtLeast(1)} more tiny step(s) today ($stepsToday/$dailyGoal) to unlock."
                             },
@@ -486,7 +483,7 @@ fun RewardsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Bond: ${bond.title}",
+                                text = "Bond: ${bond.titleFor(activeCompanionName)}",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
@@ -501,9 +498,9 @@ fun RewardsScreen(
                         )
                         Text(
                             text = if (nextBond != null) {
-                                "${(nextBond.minCarePoints - carePoints).coerceAtLeast(0)} more Care Pts until ${nextBond.title}"
+                                "${(nextBond.minCarePoints - carePoints).coerceAtLeast(0)} more Care Pts until ${nextBond.titleFor(activeCompanionName)}"
                             } else {
-                                bond.subtitle
+                                bond.subtitleFor(activeCompanionName)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -515,7 +512,7 @@ fun RewardsScreen(
             // 6. Ace's Toys & Keepsakes
             item {
                 Text(
-                    text = "Ace's Toy Box (${uiState.unlockedRewards.size})",
+                    text = "$activeCompanionName's Toy Box (${uiState.unlockedRewards.size})",
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
@@ -538,7 +535,7 @@ fun RewardsScreen(
                                 tint = sproutColors.rewardGold
                             )
                             Text(
-                                text = "Open your first Daily Treat Box to unlock squeaky toys and keepsakes for Ace.",
+                                text = "Open your first Daily Treat Box to unlock toys and keepsakes for $activeCompanionName.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -547,9 +544,43 @@ fun RewardsScreen(
                 }
             } else {
                 items(uiState.unlockedRewards, key = { it.id }) { reward ->
-                    RewardKeepsakeCard(reward = reward)
+                    RewardKeepsakeCard(reward = reward, companionName = activeCompanionName)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TreatsBalancePill(
+    treats: Int,
+    modifier: Modifier = Modifier
+) {
+    val sproutColors = LocalSproutColors.current
+    Surface(
+        modifier = modifier,
+        color = sproutColors.rewardGoldContainer,
+        shape = CircleShape
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Pets,
+                contentDescription = null,
+                tint = sproutColors.rewardGold,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "$treats Treats",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = sproutColors.onRewardGoldContainer,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
@@ -604,7 +635,7 @@ private fun DayStreakDotItem(day: DayStatusDot) {
 }
 
 @Composable
-private fun RewardKeepsakeCard(reward: UnlockedRewardEntity) {
+private fun RewardKeepsakeCard(reward: UnlockedRewardEntity, companionName: String) {
     val sproutColors = LocalSproutColors.current
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -635,7 +666,7 @@ private fun RewardKeepsakeCard(reward: UnlockedRewardEntity) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = reward.description,
+                    text = reward.description.replace("Ace", companionName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

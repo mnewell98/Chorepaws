@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.model.ChoreEntity
 import com.example.data.model.ChoreWithSteps
+import com.example.data.model.CompanionBreed
 import com.example.data.model.CustomCompanionConfig
 import com.example.data.model.DogBondLevel
 import com.example.data.model.DogMoodStage
@@ -9,6 +10,9 @@ import com.example.data.model.EnergyLevel
 import com.example.data.model.RepeatFrequency
 import com.example.data.model.StarterTemplates
 import com.example.data.model.TinyStepEntity
+import com.example.data.model.UserPreferences
+import com.example.data.model.activeCompanionName
+import com.example.data.model.messageFor
 import com.example.data.repository.SproutStepRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,6 +79,34 @@ class ExampleUnitTest {
 
         val neutralFallback = config.copy(neutralUri = "neutral", happyUri = "")
         assertEquals("neutral", neutralFallback.imageUriFor(DogMoodStage.HAPPY))
+    }
+
+    @Test
+    fun activeCompanionNameFollowsSelectedBreedAndCustomCompanion() {
+        assertEquals(
+            "Nala",
+            UserPreferences(companionBreed = CompanionBreed.NALA).activeCompanionName
+        )
+        assertEquals(
+            "Kiwi & Pepper",
+            UserPreferences(companionBreed = CompanionBreed.KIWI_AND_PEPPER).activeCompanionName
+        )
+        assertEquals(
+            "Mochi",
+            UserPreferences(
+                companionBreed = CompanionBreed.NALA,
+                isCustomCompanionActive = true,
+                customCompanion = CustomCompanionConfig(customName = "Mochi")
+            ).activeCompanionName
+        )
+    }
+
+    @Test
+    fun moodMessagesUseTheSelectedCompanionName() {
+        assertEquals(
+            "Nala misses you! Even one 30-second step earns them a crunchy snack.",
+            DogMoodStage.CRYING.messageFor("Nala")
+        )
     }
 
     @Test

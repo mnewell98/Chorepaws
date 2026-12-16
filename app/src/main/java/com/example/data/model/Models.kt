@@ -268,25 +268,25 @@ enum class DogMoodStage(
         level = 1,
         title = "Crying",
         shortLabel = "Crying",
-        message = "Ace misses you! Even one 30-second step earns him a crunchy snack."
+        message = "Ace misses you! Even one 30-second step earns them a crunchy snack."
     ),
     SAD(
         level = 2,
         title = "Sad",
         shortLabel = "Sad",
-        message = "Ace has puppy eyes—complete one tiny step to perk up his ears."
+        message = "Ace could use a little cheer—complete one tiny step to lift their spirits."
     ),
     NEUTRAL(
         level = 3,
         title = "Neutral",
         shortLabel = "Neutral",
-        message = "Ace is perched and hopeful! Keep going at your own gentle pace."
+        message = "Ace is here and hopeful! Keep going at your own gentle pace."
     ),
     HAPPY(
         level = 4,
         title = "Happy",
         shortLabel = "Happy",
-        message = "Ace's tail is wagging nonstop! Look how bright his smile is."
+        message = "Ace is glowing with happiness! Look how bright their smile is."
     ),
     ECSTATIC(
         level = 5,
@@ -308,28 +308,28 @@ enum class DogCareAction(
         costTreats = 10,
         moodBoost = 12,
         iconKey = "heart",
-        reaction = "Ace rolls over with a happy thumping back leg!"
+        reaction = "Ace leans into the affection with a happy wiggle!"
     ),
     GIVE_BISCUIT(
         title = "Honey Biscuit",
         costTreats = 15,
         moodBoost = 18,
         iconKey = "cookie",
-        reaction = "Crunch crunch! Ace catches the biscuit mid-air!"
+        reaction = "Crunch crunch! Ace happily enjoys the biscuit."
     ),
     FEED_MEAL(
         title = "Yummy Dinner Bowl",
         costTreats = 25,
         moodBoost = 25,
         iconKey = "bowl",
-        reaction = "Ace gobbles up his bowl and does a happy spin!"
+        reaction = "Ace enjoys their dinner and does a happy little spin!"
     ),
     PLAY_FETCH(
         title = "Play Fetch",
         costTreats = 30,
         moodBoost = 30,
         iconKey = "ball",
-        reaction = "Zoomies engaged! Ace drops the ball right at your feet!"
+        reaction = "Playtime engaged! Ace is ready for another round!"
     ),
     COZY_NAP(
         title = "Warm Blanket Tuck",
@@ -349,26 +349,26 @@ enum class DogBondLevel(
     TREAT_BUDDIES("Treat Buddies", 30, "Ace listens for every happy step you take."),
     TAIL_WAG_TEAM("Tail-Wag Team", 80, "You and Ace are unstoppable in small doses."),
     BEST_FRIENDS("Best Friends", 160, "Ace feels safe, fed, and so loved."),
-    SPOILED_PRINCE("Spoiled Prince Ace", 260, "Maximum cuddles, biscuits, and joy!")
+    SPOILED_PRINCE("Spoiled Royal Ace", 260, "Maximum cuddles, treats, and joy!")
 }
 
-fun DogMoodStage.messageFor(dogName: String): String {
-    val clean = dogName.trim().ifBlank { "Ace" }
+fun DogMoodStage.messageFor(companionName: String): String {
+    val clean = companionName.trim().ifBlank { "Ace" }
     return if (clean == "Ace") message else message.replace("Ace", clean)
 }
 
-fun DogCareAction.reactionFor(dogName: String): String {
-    val clean = dogName.trim().ifBlank { "Ace" }
+fun DogCareAction.reactionFor(companionName: String): String {
+    val clean = companionName.trim().ifBlank { "Ace" }
     return if (clean == "Ace") reaction else reaction.replace("Ace", clean)
 }
 
-fun DogBondLevel.titleFor(dogName: String): String {
-    val clean = dogName.trim().ifBlank { "Ace" }
+fun DogBondLevel.titleFor(companionName: String): String {
+    val clean = companionName.trim().ifBlank { "Ace" }
     return if (clean == "Ace") title else title.replace("Ace", clean)
 }
 
-fun DogBondLevel.subtitleFor(dogName: String): String {
-    val clean = dogName.trim().ifBlank { "Ace" }
+fun DogBondLevel.subtitleFor(companionName: String): String {
+    val clean = companionName.trim().ifBlank { "Ace" }
     return if (clean == "Ace") subtitle else subtitle.replace("Ace", clean)
 }
 
@@ -437,3 +437,10 @@ data class UserPreferences(
     val skippedStepId: Long? = null,
     val hiddenTemplateIds: Set<String> = emptySet()
 )
+
+val UserPreferences.activeCompanionName: String
+    get() = when {
+        isCustomCompanionActive -> customCompanion.customName.trim().ifBlank { "My Pet" }
+        companionBreed == CompanionBreed.ACE -> dogName.trim().ifBlank { "Ace" }
+        else -> companionBreed.displayName
+    }
