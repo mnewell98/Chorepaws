@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.example.notifications.WidgetSyncWorker
 import com.example.widget.SproutWidgetUpdater
+import com.example.data.model.activeTreatLabel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -344,13 +345,14 @@ fun SproutStepApp(viewModel: SproutStepViewModel = viewModel()) {
                                     },
                                     onDeleteTemplate = viewModel::deleteTemplate,
                                     onRestoreTemplates = viewModel::restoreAllTemplates,
-                                    onOpenCustomBuilder = { showCustomChoreSheet = true }
+                                    onOpenCustomBuilder = { showCustomChoreSheet = true },
+                                    treatLabel = uiState.preferences.activeTreatLabel
                                 )
                             }
                             composable<RewardsRoute> {
                                 RewardsScreen(
                                     uiState = uiState,
-                                    onPerformDogCare = viewModel::performDogCare,
+                                    onPerformCareAction = viewModel::performCareAction,
                                     onClaimDailyChest = viewModel::claimDailyChest
                                 )
                             }
@@ -393,6 +395,7 @@ fun SproutStepApp(viewModel: SproutStepViewModel = viewModel()) {
         if (showCustomChoreSheet) {
             CustomChoreBottomSheet(
                 onDismiss = { showCustomChoreSheet = false },
+                treatLabel = uiState.preferences.activeTreatLabel,
                 onCreateChore = { title, category, iconKey, energy, steps, repeatFrequency ->
                     viewModel.addCustomChore(title, category, iconKey, energy, steps, repeatFrequency)
                     navigateToTab(TodayRoute)

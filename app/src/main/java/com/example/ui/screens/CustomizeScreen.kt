@@ -75,6 +75,7 @@ import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.local.AceExamplePictures
 import com.example.data.model.CompanionBreed
+import com.example.data.model.CompanionSpecies
 import com.example.data.model.CustomColorSchemeConfig
 import com.example.data.model.CustomCompanionConfig
 import com.example.data.model.DarkModePreference
@@ -499,6 +500,9 @@ fun CustomizeScreen(
                         }
 
                         var customName by remember { mutableStateOf(prefs.customCompanion.customName) }
+                        var customSpecies by remember(prefs.customCompanion.species) {
+                            mutableStateOf(prefs.customCompanion.species)
+                        }
                         var cryingUri by remember { mutableStateOf(prefs.customCompanion.cryingUri) }
                         var sadUri by remember { mutableStateOf(prefs.customCompanion.sadUri) }
                         var neutralUri by remember { mutableStateOf(prefs.customCompanion.neutralUri) }
@@ -511,6 +515,28 @@ fun CustomizeScreen(
                             label = { Text("Pet name") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text("Pet species", style = MaterialTheme.typography.labelLarge)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CompanionSpecies.entries.forEach { species ->
+                                FilterChip(
+                                    selected = customSpecies == species,
+                                    onClick = { customSpecies = species },
+                                    label = { Text(species.displayName) },
+                                    modifier = Modifier.testTag(
+                                        "custom_companion_species_${species.name.lowercase()}"
+                                    )
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Completed steps earn ${customSpecies.treatLabel}.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         fun acceptCustomImage(uri: Uri?, update: (String) -> Unit) {
@@ -577,6 +603,7 @@ fun CustomizeScreen(
                                 onSaveCustomCompanion(
                                     CustomCompanionConfig(
                                         customName = customName.ifBlank { "My Pet" },
+                                        species = customSpecies,
                                         cryingUri = cryingUri,
                                         sadUri = sadUri,
                                         neutralUri = neutralUri,

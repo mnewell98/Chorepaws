@@ -38,12 +38,168 @@ enum class ReminderWindow(val label: String, val hourOfDay: Int, val minute: Int
     EVENING("Evening (7:00 PM)", 19, 0)
 }
 
-enum class CompanionBreed(val displayName: String, val description: String, val iconKey: String) {
-    ACE("Ace", "Your loyal and original dog companion.", "pets"),
-    NALA("Nala", "Sweet and cuddly black cat companion.", "cat"),
-    KIWI_AND_PEPPER("Kiwi & Pepper", "Cheerful and chatty bird companions.", "pets"),
-    BUN_BUNS("Bun Buns", "Gentle, hoppy, and peaceful bunny companion.", "spa"),
-    RED_PANDA("Red Panda", "Clever, energetic, and adventurous red panda companion.", "auto_awesome")
+data class CompanionCareAction(
+    val id: String,
+    val title: String,
+    val costTreats: Int,
+    val moodBoost: Int,
+    val iconKey: String,
+    val reaction: String
+)
+
+private fun careAction(
+    id: String,
+    title: String,
+    costTreats: Int = 10,
+    moodBoost: Int = 12,
+    iconKey: String = "heart",
+    reaction: String = "{companion} enjoys a caring moment."
+) = CompanionCareAction(id, title, costTreats, moodBoost, iconKey, reaction)
+
+enum class CompanionSpecies(
+    val displayName: String,
+    val treatLabel: String,
+    val careActions: List<CompanionCareAction>
+) {
+    DOG(
+        "Dog",
+        "Biscuits",
+        listOf(
+            careAction("belly_rubs", "Belly Rubs", reaction = "{companion} leans into the affection with a happy wiggle."),
+            careAction("give_biscuit", "Honey Biscuit", 15, 18, "cookie", "{companion} happily enjoys the biscuit."),
+            careAction("feed_meal", "Yummy Dinner Bowl", 25, 25, "bowl", "{companion} enjoys dinner and does a happy little spin."),
+            careAction("play_fetch", "Play Fetch", 30, 30, "ball", "Playtime engaged! {companion} is ready for another round."),
+            careAction("cozy_nap", "Warm Blanket Tuck", 15, 15, "blanket", "{companion} sighs softly and curls up cozy beside you.")
+        )
+    ),
+    CAT(
+        "Cat",
+        "Cat Treats",
+        listOf(
+            careAction("head_scritches", "Head Scritches"),
+            careAction("give_biscuit", "Salmon Bites", 15, 18, "cookie"),
+            careAction("feed_meal", "Cozy Dinner Bowl", 25, 25, "bowl"),
+            careAction("wand_chase", "Wand Chase", 30, 30, "ball"),
+            careAction("window_perch", "Sunny Window Perch", 15, 15, "blanket")
+        )
+    ),
+    BIRD(
+        "Bird",
+        "Seed Treats",
+        listOf(
+            careAction("gentle_whistle", "Gentle Whistle"),
+            careAction("give_biscuit", "Seed Stick", 15, 18, "cookie"),
+            careAction("foraging_mix", "Foraging Mix", 25, 25, "bowl"),
+            careAction("bell_play", "Bell Play", 30, 30, "ball"),
+            careAction("cozy_perch", "Cozy Perch", 15, 15, "blanket")
+        )
+    ),
+    RABBIT(
+        "Rabbit",
+        "Hay Bites",
+        listOf(
+            careAction("gentle_pets", "Gentle Pets"),
+            careAction("give_biscuit", "Carrot Crunch", 15, 18, "cookie"),
+            careAction("fresh_hay", "Fresh Hay", 25, 25, "bowl"),
+            careAction("tunnel_time", "Tunnel Time", 30, 30, "ball"),
+            careAction("cozy_hideaway", "Cozy Hideaway", 15, 15, "blanket")
+        )
+    ),
+    FISH(
+        "Fish",
+        "Fish Flakes",
+        listOf(
+            careAction("aquarium_plants", "Aquarium Plants"),
+            careAction("give_biscuit", "Fish Flakes", 15, 18, "cookie"),
+            careAction("feeding_time", "Feeding Time", 25, 25, "bowl"),
+            careAction("bubble_chase", "Bubble Chase", 30, 30, "ball"),
+            careAction("quiet_current", "Quiet Current", 15, 15, "blanket")
+        )
+    ),
+    HAMSTER(
+        "Hamster",
+        "Seed Treats",
+        listOf(
+            careAction("digging_box", "Fresh Digging Box"),
+            careAction("give_biscuit", "Seed Treat", 15, 18, "cookie"),
+            careAction("fresh_bedding", "Fresh Bedding", 25, 25, "bowl"),
+            careAction("wheel_time", "Wheel Time", 30, 30, "ball"),
+            careAction("cozy_nest", "Cozy Nest", 15, 15, "blanket")
+        )
+    ),
+    GUINEA_PIG(
+        "Guinea Pig",
+        "Hay Bites",
+        listOf(
+            careAction("gentle_cuddles", "Gentle Cuddles"),
+            careAction("give_biscuit", "Hay Bite", 15, 18, "cookie"),
+            careAction("veggie_nibbles", "Veggie Nibbles", 25, 25, "bowl"),
+            careAction("floor_time", "Floor Time", 30, 30, "ball"),
+            careAction("hidey_house", "Hidey House", 15, 15, "blanket")
+        )
+    ),
+    REPTILE(
+        "Reptile",
+        "Reptile Treats",
+        listOf(
+            careAction("habitat_enrichment", "Habitat Enrichment"),
+            careAction("give_biscuit", "Favorite Treat", 15, 18, "cookie"),
+            careAction("feeding_time", "Feeding Time", 25, 25, "bowl"),
+            careAction("explore_time", "Explore Time", 30, 30, "ball"),
+            careAction("basking_spot", "Sunny Basking Spot", 15, 15, "blanket")
+        )
+    ),
+    FERRET(
+        "Ferret",
+        "Ferret Treats",
+        listOf(
+            careAction("tunnel_play", "Tunnel Play"),
+            careAction("give_biscuit", "Meat Bite", 15, 18, "cookie"),
+            careAction("dinner_time", "Dinner Bowl", 25, 25, "bowl"),
+            careAction("toy_chase", "Chase a Toy", 30, 30, "ball"),
+            careAction("hammock_nap", "Hammock Nap", 15, 15, "blanket")
+        )
+    ),
+    RED_PANDA(
+        "Red Panda",
+        "Treats",
+        listOf(
+            careAction("bamboo_bites", "Bamboo Bites", 15, 18, "cookie"),
+            careAction("puzzle_feeder", "Puzzle Feeder", 25, 25, "bowl"),
+            careAction("enrichment_toy", "Enrichment Toy"),
+            careAction("forest_adventure", "Forest Adventure", 30, 30, "ball"),
+            careAction("cozy_rest", "Cozy Rest", 15, 15, "blanket")
+        )
+    ),
+    OTHER(
+        "Other",
+        "Treats",
+        listOf(
+            careAction("gentle_attention", "Gentle Attention"),
+            careAction("give_biscuit", "Favorite Treat", 15, 18, "cookie"),
+            careAction("favorite_meal", "Favorite Meal", 25, 25, "bowl"),
+            careAction("enrichment_play", "Enrichment Play", 30, 30, "ball"),
+            careAction("cozy_rest", "Cozy Rest", 15, 15, "blanket")
+        )
+    )
+}
+
+enum class CompanionBreed(
+    val displayName: String,
+    val description: String,
+    val iconKey: String,
+    val species: CompanionSpecies
+) {
+    ACE("Ace", "Your loyal and original dog companion.", "pets", CompanionSpecies.DOG),
+    NALA("Nala", "Sweet and cuddly black cat companion.", "cat", CompanionSpecies.CAT),
+    KIWI_AND_PEPPER("Kiwi & Pepper", "Cheerful and chatty bird companions.", "pets", CompanionSpecies.BIRD),
+    BUN_BUNS("Bun Buns", "Gentle, hoppy, and peaceful bunny companion.", "spa", CompanionSpecies.RABBIT),
+    RED_PANDA(
+        "Red Panda",
+        "Clever, energetic, and adventurous red panda companion.",
+        "auto_awesome",
+        CompanionSpecies.RED_PANDA
+    )
 }
 
 data class AnalyticsSummary(
@@ -296,50 +452,6 @@ enum class DogMoodStage(
     )
 }
 
-enum class DogCareAction(
-    val title: String,
-    val costTreats: Int,
-    val moodBoost: Int,
-    val iconKey: String,
-    val reaction: String
-) {
-    BELLY_RUBS(
-        title = "Belly Rubs",
-        costTreats = 10,
-        moodBoost = 12,
-        iconKey = "heart",
-        reaction = "Ace leans into the affection with a happy wiggle!"
-    ),
-    GIVE_BISCUIT(
-        title = "Honey Biscuit",
-        costTreats = 15,
-        moodBoost = 18,
-        iconKey = "cookie",
-        reaction = "Crunch crunch! Ace happily enjoys the biscuit."
-    ),
-    FEED_MEAL(
-        title = "Yummy Dinner Bowl",
-        costTreats = 25,
-        moodBoost = 25,
-        iconKey = "bowl",
-        reaction = "Ace enjoys their dinner and does a happy little spin!"
-    ),
-    PLAY_FETCH(
-        title = "Play Fetch",
-        costTreats = 30,
-        moodBoost = 30,
-        iconKey = "ball",
-        reaction = "Playtime engaged! Ace is ready for another round!"
-    ),
-    COZY_NAP(
-        title = "Warm Blanket Tuck",
-        costTreats = 15,
-        moodBoost = 15,
-        iconKey = "blanket",
-        reaction = "Ace sighs softly and curls up cozy beside you."
-    )
-}
-
 enum class DogBondLevel(
     val title: String,
     val minCarePoints: Int,
@@ -357,9 +469,9 @@ fun DogMoodStage.messageFor(companionName: String): String {
     return if (clean == "Ace") message else message.replace("Ace", clean)
 }
 
-fun DogCareAction.reactionFor(companionName: String): String {
-    val clean = companionName.trim().ifBlank { "Ace" }
-    return if (clean == "Ace") reaction else reaction.replace("Ace", clean)
+fun CompanionCareAction.reactionFor(companionName: String): String {
+    val clean = companionName.trim().ifBlank { "My Pet" }
+    return reaction.replace("{companion}", clean)
 }
 
 fun DogBondLevel.titleFor(companionName: String): String {
@@ -396,6 +508,7 @@ data class CustomColorSchemeConfig(
 
 data class CustomCompanionConfig(
     val customName: String = "My Pet",
+    val species: CompanionSpecies = CompanionSpecies.DOG,
     val cryingUri: String = "",
     val sadUri: String = "",
     val neutralUri: String = "",
@@ -444,3 +557,9 @@ val UserPreferences.activeCompanionName: String
         companionBreed == CompanionBreed.ACE -> dogName.trim().ifBlank { "Ace" }
         else -> companionBreed.displayName
     }
+
+val UserPreferences.activeCompanionSpecies: CompanionSpecies
+    get() = if (isCustomCompanionActive) customCompanion.species else companionBreed.species
+
+val UserPreferences.activeTreatLabel: String
+    get() = activeCompanionSpecies.treatLabel

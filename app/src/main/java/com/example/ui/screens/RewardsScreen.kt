@@ -52,10 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.DayStatusDot
-import com.example.data.model.DogCareAction
+import com.example.data.model.CompanionCareAction
 import com.example.data.model.DogMoodStage
 import com.example.data.model.UnlockedRewardEntity
 import com.example.data.model.activeCompanionName
+import com.example.data.model.activeCompanionSpecies
+import com.example.data.model.activeTreatLabel
 import com.example.data.model.messageFor
 import com.example.data.model.subtitleFor
 import com.example.data.model.titleFor
@@ -70,7 +72,7 @@ import com.example.widget.companionMoodDrawableRes
 @Composable
 fun RewardsScreen(
     uiState: SproutUiState,
-    onPerformDogCare: (DogCareAction) -> Unit,
+    onPerformCareAction: (CompanionCareAction) -> Unit,
     onClaimDailyChest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -80,6 +82,8 @@ fun RewardsScreen(
     val chestReady = stepsToday >= dailyGoal && !uiState.todayProgress.chestClaimed
     val treats = uiState.preferences.treatsBalance
     val activeCompanionName = uiState.preferences.activeCompanionName
+    val activeCompanionSpecies = uiState.preferences.activeCompanionSpecies
+    val treatLabel = uiState.preferences.activeTreatLabel
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -102,6 +106,7 @@ fun RewardsScreen(
                             )
                             TreatsBalancePill(
                                 treats = treats,
+                                treatLabel = treatLabel,
                                 modifier = Modifier.align(Alignment.End)
                             )
                         }
@@ -116,7 +121,7 @@ fun RewardsScreen(
                                 style = MaterialTheme.typography.headlineMedium,
                                 modifier = Modifier.weight(1f)
                             )
-                            TreatsBalancePill(treats = treats)
+                            TreatsBalancePill(treats = treats, treatLabel = treatLabel)
                         }
                     }
                 }
@@ -228,14 +233,14 @@ fun RewardsScreen(
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
-                        text = "Spend Treats earned from tiny steps to care for $activeCompanionName, play, and lift their mood!",
+                        text = "Spend ${treatLabel.lowercase()} earned from tiny steps to care for $activeCompanionName, play, and lift their mood!",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            items(DogCareAction.entries, key = { it.name }) { action ->
+            items(activeCompanionSpecies.careActions, key = { it.id }) { action ->
                 val canAfford = treats >= action.costTreats
                 Card(
                     shape = RoundedCornerShape(22.dp),
@@ -268,28 +273,28 @@ fun RewardsScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "+${action.moodBoost} Mood • Costs ${action.costTreats} Treats",
+                                text = "+${action.moodBoost} Mood • Costs ${action.costTreats} $treatLabel",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (canAfford) {
                             Button(
-                                onClick = { onPerformDogCare(action) },
+                                onClick = { onPerformCareAction(action) },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("care_action_${action.name.lowercase()}")
+                                    .testTag("care_action_${action.id}")
                             ) {
                                 Text("Give")
                             }
                         } else {
                             OutlinedButton(
-                                onClick = { onPerformDogCare(action) },
+                                onClick = { onPerformCareAction(action) },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("care_action_${action.name.lowercase()}")
+                                    .testTag("care_action_${action.id}")
                             ) {
                                 Text("${action.costTreats}")
                             }
@@ -339,9 +344,9 @@ fun RewardsScreen(
                         Text(
                             text = when {
                                 uiState.todayProgress.chestClaimed ->
-                                    "You opened today's treat box! $activeCompanionName got extra treats and a new toy."
+                                    "You opened today's treat box! $activeCompanionName got extra ${treatLabel.lowercase()} and a new toy."
                                 chestReady ->
-                                    "Ready to open! Tap below for +35 bonus Treats and a toy keepsake for $activeCompanionName."
+                                    "Ready to open! Tap below for +35 bonus $treatLabel and a toy keepsake for $activeCompanionName."
                                 else ->
                                     "Complete ${(dailyGoal - stepsToday).coerceAtLeast(1)} more tiny step(s) today ($stepsToday/$dailyGoal) to unlock."
                             },
@@ -544,7 +549,11 @@ fun RewardsScreen(
                 }
             } else {
                 items(uiState.unlockedRewards, key = { it.id }) { reward ->
-                    RewardKeepsakeCard(reward = reward, companionName = activeCompanionName)
+                    RewardKeepsakeCard(
+                        reward = reward,
+                        companionName = activeCompanionName,
+                        treatLabel = treatLabel
+                    )
                 }
             }
         }
@@ -554,6 +563,7 @@ fun RewardsScreen(
 @Composable
 private fun TreatsBalancePill(
     treats: Int,
+    treatLabel: String,
     modifier: Modifier = Modifier
 ) {
     val sproutColors = LocalSproutColors.current
@@ -574,7 +584,7 @@ private fun TreatsBalancePill(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "$treats Treats",
+                text = "$treats $treatLabel",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = sproutColors.onRewardGoldContainer,
@@ -635,7 +645,11 @@ private fun DayStreakDotItem(day: DayStatusDot) {
 }
 
 @Composable
-private fun RewardKeepsakeCard(reward: UnlockedRewardEntity, companionName: String) {
+private fun RewardKeepsakeCard(
+    reward: UnlockedRewardEntity,
+    companionName: String,
+    treatLabel: String
+) {
     val sproutColors = LocalSproutColors.current
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -672,7 +686,7 @@ private fun RewardKeepsakeCard(reward: UnlockedRewardEntity, companionName: Stri
                 )
             }
             Text(
-                text = "+35 Treats",
+                text = "+35 $treatLabel",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = sproutColors.rewardGold

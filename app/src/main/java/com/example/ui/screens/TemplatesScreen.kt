@@ -71,6 +71,7 @@ fun TemplatesScreen(
     onDeleteTemplate: (ChoreTemplate) -> Unit,
     onRestoreTemplates: () -> Unit,
     onOpenCustomBuilder: () -> Unit,
+    treatLabel: String = "Treats",
     modifier: Modifier = Modifier
 ) {
     var selectedFilter by remember { mutableStateOf<EnergyLevel?>(null) }
@@ -147,6 +148,7 @@ fun TemplatesScreen(
             items(visibleTemplates, key = { it.id }) { template ->
                 TemplateCard(
                     template = template,
+                    treatLabel = treatLabel,
                     onAdd = { repeat -> onAddTemplate(template, repeat) },
                     onDelete = { onDeleteTemplate(template) }
                 )
@@ -176,6 +178,7 @@ fun TemplatesScreen(
 @Composable
 private fun TemplateCard(
     template: ChoreTemplate,
+    treatLabel: String,
     onAdd: (RepeatFrequency) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -212,7 +215,7 @@ private fun TemplateCard(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "${template.energyLevel.label} • ${template.steps.size} tiny steps • +${template.energyLevel.treatsPerStep} Treats/step",
+                        text = "${template.energyLevel.label} • ${template.steps.size} tiny steps • +${template.energyLevel.treatsPerStep} $treatLabel/step",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -306,6 +309,7 @@ private fun TemplateCard(
 @Composable
 fun CustomChoreBottomSheet(
     onDismiss: () -> Unit,
+    treatLabel: String = "Treats",
     onCreateChore: (
         title: String,
         category: String,
@@ -373,7 +377,7 @@ fun CustomChoreBottomSheet(
                     FilterChip(
                         selected = energy == level,
                         onClick = { energy = level },
-                        label = { Text("${level.label} (+${level.treatsPerStep} Treats)") }
+                        label = { Text("${level.label} (+${level.treatsPerStep} $treatLabel)") }
                     )
                 }
             }

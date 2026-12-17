@@ -96,6 +96,7 @@ import com.example.data.model.NextTinyStepSpotlight
 import com.example.data.model.RepeatFrequency
 import com.example.data.model.TinyStepEntity
 import com.example.data.model.activeCompanionName
+import com.example.data.model.activeTreatLabel
 import com.example.data.model.messageFor
 import com.example.data.model.parseDurationHintSeconds
 import com.example.ui.SproutUiState
@@ -134,6 +135,7 @@ fun TodayScreen(
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = uiState.preferences.hapticsEnabled
     val companionName = uiState.preferences.activeCompanionName
+    val treatLabel = uiState.preferences.activeTreatLabel
     val dailyGoal = uiState.preferences.dailyStepGoal
     val stepsToday = uiState.todayProgress.stepsCompleted
     val chestReady = stepsToday >= dailyGoal && !uiState.todayProgress.chestClaimed
@@ -158,6 +160,7 @@ fun TodayScreen(
             item {
                 DailyGoalProgressCard(
                     companionName = companionName,
+                    treatLabel = treatLabel,
                     stepsToday = stepsToday,
                     dailyGoal = dailyGoal,
                     chestReady = chestReady,
@@ -173,6 +176,7 @@ fun TodayScreen(
                     NextTinyStepSpotlightCard(
                         spotlight = spotlight,
                         timerState = uiState.timerState,
+                        treatLabel = treatLabel,
                         onToggleTimer = {
                             val secs = parseDurationHintSeconds(spotlight.step.durationHint)
                             onToggleStepTimer(spotlight.step.id, secs)
@@ -222,7 +226,7 @@ fun TodayScreen(
                                 onClick = {
                                     onSelectEnergyFilter(if (activeFilter == level) null else level)
                                 },
-                                label = { Text("${level.label} (+${level.treatsPerStep})") },
+                                label = { Text("${level.label} (+${level.treatsPerStep} $treatLabel)") },
                                 modifier = Modifier.testTag("energy_chip_${level.name.lowercase()}"),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
@@ -289,6 +293,7 @@ fun TodayScreen(
                 ) { choreWithSteps ->
                     ChoreExpandableCard(
                         choreWithSteps = choreWithSteps,
+                        treatLabel = treatLabel,
                         isExpanded = choreWithSteps.chore.id in uiState.expandedChoreIds,
                         onToggleExpand = { onToggleChoreExpand(choreWithSteps.chore.id) },
                         onToggleStep = { stepId ->
@@ -374,15 +379,15 @@ private fun CompanionGreetingCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = greeting,
                             style = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.weight(1f)
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -394,6 +399,7 @@ private fun CompanionGreetingCard(
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
                         }
@@ -451,12 +457,12 @@ private fun CompanionGreetingCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = "Treats",
+                                    contentDescription = uiState.preferences.activeTreatLabel,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "${uiState.preferences.treatsBalance} Treats",
+                                    text = "${uiState.preferences.treatsBalance} ${uiState.preferences.activeTreatLabel}",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -472,6 +478,7 @@ private fun CompanionGreetingCard(
 @Composable
 private fun DailyGoalProgressCard(
     companionName: String,
+    treatLabel: String,
     stepsToday: Int,
     dailyGoal: Int,
     chestReady: Boolean,
@@ -520,7 +527,8 @@ private fun DailyGoalProgressCard(
                     text = when {
                         chestClaimed -> "Treat box opened—$companionName is ecstatic!"
                         chestReady -> "$companionName's Daily Treat Box is ready to open!"
-                        stepsToday == 0 -> "Just 1 tiny step earns Treats to care for $companionName."
+                        stepsToday == 0 ->
+                            "Just 1 tiny step earns ${treatLabel.lowercase()} to care for $companionName."
                         else -> "${(dailyGoal - stepsToday).coerceAtLeast(1)} more tiny step(s) for $companionName's treat box."
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -566,6 +574,7 @@ private fun DailyGoalProgressCard(
 private fun NextTinyStepSpotlightCard(
     spotlight: NextTinyStepSpotlight,
     timerState: StepTimerState?,
+    treatLabel: String,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
     onDone: () -> Unit,
@@ -730,7 +739,7 @@ private fun NextTinyStepSpotlightCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${stringResource(R.string.spotlight_done_cta)} (+${spotlight.chore.parsedEnergy().treatsPerStep} Treats)",
+                        text = "${stringResource(R.string.spotlight_done_cta)} (+${spotlight.chore.parsedEnergy().treatsPerStep} $treatLabel)",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -886,6 +895,7 @@ private fun EmptyChoresCard(onOpenTemplates: () -> Unit) {
 @Composable
 private fun ChoreExpandableCard(
     choreWithSteps: ChoreWithSteps,
+    treatLabel: String,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onToggleStep: (Long) -> Unit,
@@ -951,7 +961,7 @@ private fun ChoreExpandableCard(
                     )
                     val energy = chore.parsedEnergy()
                     Text(
-                        text = "${choreWithSteps.completedCount}/${choreWithSteps.totalCount} steps • ${energy.label} (+${energy.treatsPerStep} Treats) • ${repeat.label}",
+                        text = "${choreWithSteps.completedCount}/${choreWithSteps.totalCount} steps • ${energy.label} (+${energy.treatsPerStep} $treatLabel) • ${repeat.label}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

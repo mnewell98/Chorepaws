@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.CompanionBreed
+import com.example.data.model.CompanionSpecies
 import com.example.data.model.CustomColorSchemeConfig
 import com.example.data.model.CustomCompanionConfig
 import com.example.data.model.DarkModePreference
@@ -52,6 +53,7 @@ class UserPreferencesDataStore(private val context: Context) {
         val COMPANION_BREED = stringPreferencesKey("companion_breed")
         val IS_CUSTOM_COMPANION = booleanPreferencesKey("is_custom_companion")
         val CUSTOM_COMPANION_NAME = stringPreferencesKey("custom_companion_name")
+        val CUSTOM_COMPANION_SPECIES = stringPreferencesKey("custom_companion_species")
         val CUSTOM_COMPANION_CRYING = stringPreferencesKey("custom_companion_crying")
         val CUSTOM_COMPANION_SAD = stringPreferencesKey("custom_companion_sad")
         val CUSTOM_COMPANION_NEUTRAL = stringPreferencesKey("custom_companion_neutral")
@@ -91,6 +93,9 @@ class UserPreferencesDataStore(private val context: Context) {
             isCustomCompanionActive = prefs[Keys.IS_CUSTOM_COMPANION] ?: false,
             customCompanion = CustomCompanionConfig(
                 customName = prefs[Keys.CUSTOM_COMPANION_NAME] ?: "My Pet",
+                species = prefs[Keys.CUSTOM_COMPANION_SPECIES]
+                    ?.let { name -> CompanionSpecies.entries.firstOrNull { it.name == name } }
+                    ?: CompanionSpecies.DOG,
                 cryingUri = prefs[Keys.CUSTOM_COMPANION_CRYING] ?: "",
                 sadUri = prefs[Keys.CUSTOM_COMPANION_SAD] ?: "",
                 neutralUri = prefs[Keys.CUSTOM_COMPANION_NEUTRAL] ?: "",
@@ -137,7 +142,7 @@ class UserPreferencesDataStore(private val context: Context) {
         }
     }
 
-    suspend fun recordDogCareAction(
+    suspend fun recordCareAction(
         costTreats: Int,
         moodBoost: Int,
         todayKey: String
@@ -190,6 +195,7 @@ class UserPreferencesDataStore(private val context: Context) {
         context.userPrefsDataStore.edit { prefs ->
             prefs[Keys.IS_CUSTOM_COMPANION] = true
             prefs[Keys.CUSTOM_COMPANION_NAME] = config.customName
+            prefs[Keys.CUSTOM_COMPANION_SPECIES] = config.species.name
             prefs[Keys.CUSTOM_COMPANION_CRYING] = config.cryingUri
             prefs[Keys.CUSTOM_COMPANION_SAD] = config.sadUri
             prefs[Keys.CUSTOM_COMPANION_NEUTRAL] = config.neutralUri

@@ -19,7 +19,7 @@ import com.example.data.model.DailyProgressEntity
 import com.example.data.model.DarkModePreference
 import com.example.data.model.DayStatusDot
 import com.example.data.model.DogBondLevel
-import com.example.data.model.DogCareAction
+import com.example.data.model.CompanionCareAction
 import com.example.data.model.DogMoodBreakdown
 import com.example.data.model.DogMoodStage
 import com.example.data.model.EnergyLevel
@@ -205,9 +205,9 @@ class SproutStepRepository(
         }
     }
 
-    suspend fun performDogCare(action: DogCareAction): Boolean {
+    suspend fun performCareAction(action: CompanionCareAction): Boolean {
         val todayKey = todayDateKey()
-        val ok = prefsStore.recordDogCareAction(
+        val ok = prefsStore.recordCareAction(
             costTreats = action.costTreats,
             moodBoost = action.moodBoost,
             todayKey = todayKey

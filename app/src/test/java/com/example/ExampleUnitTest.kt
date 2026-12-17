@@ -3,6 +3,7 @@ package com.example
 import com.example.data.model.ChoreEntity
 import com.example.data.model.ChoreWithSteps
 import com.example.data.model.CompanionBreed
+import com.example.data.model.CompanionSpecies
 import com.example.data.model.CustomCompanionConfig
 import com.example.data.model.DogBondLevel
 import com.example.data.model.DogMoodStage
@@ -12,6 +13,8 @@ import com.example.data.model.StarterTemplates
 import com.example.data.model.TinyStepEntity
 import com.example.data.model.UserPreferences
 import com.example.data.model.activeCompanionName
+import com.example.data.model.activeCompanionSpecies
+import com.example.data.model.activeTreatLabel
 import com.example.data.model.messageFor
 import com.example.data.repository.SproutStepRepository
 import org.junit.Assert.assertEquals
@@ -98,6 +101,43 @@ class ExampleUnitTest {
                 isCustomCompanionActive = true,
                 customCompanion = CustomCompanionConfig(customName = "Mochi")
             ).activeCompanionName
+        )
+    }
+
+    @Test
+    fun companionSpeciesAndTreatsFollowTheSelectedCompanion() {
+        val expectedSpecies = mapOf(
+            CompanionBreed.ACE to CompanionSpecies.DOG,
+            CompanionBreed.NALA to CompanionSpecies.CAT,
+            CompanionBreed.KIWI_AND_PEPPER to CompanionSpecies.BIRD,
+            CompanionBreed.BUN_BUNS to CompanionSpecies.RABBIT,
+            CompanionBreed.RED_PANDA to CompanionSpecies.RED_PANDA
+        )
+
+        expectedSpecies.forEach { (breed, species) ->
+            val preferences = UserPreferences(companionBreed = breed)
+            assertEquals(species, preferences.activeCompanionSpecies)
+            assertEquals(species.treatLabel, preferences.activeTreatLabel)
+        }
+
+        val customPet = UserPreferences(
+            isCustomCompanionActive = true,
+            customCompanion = CustomCompanionConfig(
+                customName = "Mochi",
+                species = CompanionSpecies.GUINEA_PIG
+            )
+        )
+        assertEquals(CompanionSpecies.GUINEA_PIG, customPet.activeCompanionSpecies)
+        assertEquals("Hay Bites", customPet.activeTreatLabel)
+        assertEquals(
+            "Seed Stick",
+            CompanionSpecies.BIRD.careActions.single { it.id == "give_biscuit" }.title
+        )
+        assertFalse(CompanionSpecies.BIRD.careActions.any { it.id == "play_fetch" })
+        assertTrue(CompanionSpecies.entries.all { it.careActions.isNotEmpty() })
+        assertEquals(
+            "Hay Bite",
+            customPet.activeCompanionSpecies.careActions.single { it.id == "give_biscuit" }.title
         )
     }
 
