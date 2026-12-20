@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.SproutStepDatabase
@@ -13,6 +14,10 @@ import com.example.data.model.RepeatFrequency
 import com.example.data.model.TinyStepEntity
 import com.example.data.model.UserPreferences
 import com.example.data.repository.SproutStepRepository
+import com.example.notifications.MidnightResetScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +26,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.util.Calendar
+import java.util.TimeZone
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -31,7 +39,7 @@ class ExampleRobolectricTest {
     fun `read string from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("Pawgress", appName)
+        assertEquals("ChorePaws", appName)
     }
 
     @Test
@@ -115,5 +123,44 @@ class ExampleRobolectricTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun `onboarding migration welcomes fresh installs and preserves completed upgrades`() = runBlocking {
+        val freshStore = isolatedStore()
+        assertFalse(freshStore.getPreferencesOnce().hasSeenOnboarding)
+        freshStore.initializeOnboarding(hasSeededInitialData = false)
+        assertFalse(freshStore.getPreferencesOnce().hasSeenOnboarding)
+
+        val upgradedStore = isolatedStore()
+        upgradedStore.markInitialSeeded()
+        upgradedStore.initializeOnboarding(hasSeededInitialData = true)
+        assertTrue(upgradedStore.getPreferencesOnce().hasSeenOnboarding)
+
+        freshStore.markInitialSeeded()
+        freshStore.initializeOnboarding(hasSeededInitialData = true)
+        assertFalse(freshStore.getPreferencesOnce().hasSeenOnboarding)
+    }
+
+    @Test
+    fun `midnight reset delay respects daylight saving transition`() {
+        val newYork = TimeZone.getTimeZone("America/New_York")
+        val beforeSpringForward = Calendar.getInstance(newYork).apply {
+            set(2026, Calendar.MARCH, 8, 0, 30, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        assertEquals(81_002_000L, MidnightResetScheduler.millisUntilNextMidnight(beforeSpringForward))
+    }
+
+    private fun isolatedStore(): UserPreferencesDataStore {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(base.cacheDir, "preferences-test-${UUID.randomUUID()}.preferences_pb")
+        file.parentFile?.mkdirs()
+        val store = PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            produceFile = { file }
+        )
+        return UserPreferencesDataStore(store)
     }
 }

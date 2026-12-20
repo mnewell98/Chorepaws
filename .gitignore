@@ -18,6 +18,7 @@ debug.keystore
 
 # Local archives and generated Android packages
 /Pawgress.zip
+/ChorePaws.zip
 *.apk
 *.aab
 *.ap_

@@ -5,11 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -25,6 +28,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -33,6 +38,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +53,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.notifications.WidgetSyncWorker
 import com.example.widget.SproutWidgetUpdater
 import com.example.data.model.activeTreatLabel
@@ -122,6 +129,18 @@ fun SproutStepApp(viewModel: SproutStepViewModel = viewModel()) {
     var activeBanner by remember { mutableStateOf<CelebrationBanner?>(null) }
     var burstEvent by remember { mutableStateOf<CelebrationBanner?>(null) }
     var showCustomChoreSheet by remember { mutableStateOf(false) }
+    var showQuickStart by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.isLoading, uiState.preferences.hasSeenOnboarding) {
+        if (!uiState.isLoading && !uiState.preferences.hasSeenOnboarding) {
+            showQuickStart = true
+        }
+    }
+
+    fun finishQuickStart() {
+        showQuickStart = false
+        viewModel.markOnboardingSeen()
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -367,7 +386,8 @@ fun SproutStepApp(viewModel: SproutStepViewModel = viewModel()) {
                                     onToggleReminders = viewModel::setRemindersEnabled,
                                     onSelectReminderWindow = viewModel::setReminderWindow,
                                     onSelectCompanionBreed = viewModel::setCompanionBreed,
-                                    onSaveCustomCompanion = viewModel::setCustomCompanion
+                                    onSaveCustomCompanion = viewModel::setCustomCompanion,
+                                    onShowQuickStart = { showQuickStart = true }
                                 )
                             }
                             composable<AnalyticsRoute> {
@@ -399,6 +419,51 @@ fun SproutStepApp(viewModel: SproutStepViewModel = viewModel()) {
                 onCreateChore = { title, category, iconKey, energy, steps, repeatFrequency ->
                     viewModel.addCustomChore(title, category, iconKey, energy, steps, repeatFrequency)
                     navigateToTab(TodayRoute)
+                }
+            )
+        }
+
+        if (showQuickStart) {
+            AlertDialog(
+                onDismissRequest = ::finishQuickStart,
+                title = { Text("Welcome to ChorePaws") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Start small: choose one gentle plan or create a chore, then focus on just its next tiny step.")
+                        Text("There’s no account or cloud sync. Your chores and preferences are stored on this device. Android device backup may include app data depending on your settings.")
+                        Text("You can explore companions, rewards, themes, and reminders whenever you’re ready.")
+                    }
+                },
+                confirmButton = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                finishQuickStart()
+                                navigateToTab(TemplatesRoute)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Browse gentle plans")
+                        }
+                        TextButton(
+                            onClick = {
+                                finishQuickStart()
+                                showCustomChoreSheet = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Create my first chore")
+                        }
+                        TextButton(
+                            onClick = ::finishQuickStart,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Maybe later")
+                        }
+                    }
                 }
             )
         }

@@ -1,6 +1,6 @@
 {
-  "name": "Pawgress",
-  "description": "Gentle ADHD- and low-energy-friendly chore companion with tiny steps, guilt-free streaks, daily rewards, and a home screen widget.",
+  "name": "ChorePaws",
+  "description": "ChorePaws is a gentle ADHD- and low-energy-friendly chore companion with tiny steps, guilt-free streaks, daily rewards, and a home screen widget.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -607,4 +607,10 @@ class SproutStepViewModel(application: Application) : AndroidViewModel(applicati
             repository.setCustomCompanion(config)
         }
     }
+
+    fun markOnboardingSeen() {
+        viewModelScope.launch {
+            repository.markOnboardingSeen()
+        }
+    }
 }

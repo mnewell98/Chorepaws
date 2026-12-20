@@ -102,54 +102,66 @@ object StarterTemplates {
         val title: String,
         val description: String,
         val badgeKey: String,
-        val xpBonus: Int
+        val xpBonus: Int,
+        val legacyTitle: String? = null
     )
 
     val rewardPool: List<RewardBlueprint> = listOf(
         RewardBlueprint(
-            title = "Squeaky Star Toy",
-            description = "Ace squeaked this for 5 minutes straight in your honor.",
+            title = "Companion Star Badge",
+            description = "Your companion celebrates this little win with a sparkle.",
             badgeKey = "toy",
-            xpBonus = 40
+            xpBonus = 40,
+            legacyTitle = "Squeaky Star Toy"
         ),
         RewardBlueprint(
-            title = "Honey Bone Biscuit",
-            description = "Small consistent steps mean extra crunchy treats for Ace!",
+            title = "Golden Treat Jar",
+            description = "Small, consistent steps bring another happy virtual treat.",
             badgeKey = "bone",
-            xpBonus = 50
+            xpBonus = 50,
+            legacyTitle = "Honey Bone Biscuit"
         ),
         RewardBlueprint(
-            title = "Sunbeam Belly Rub",
-            description = "Warm morning light and a very happy, relaxed pup.",
+            title = "Sunbeam Moment",
+            description = "Warm morning light and a peaceful moment for your companion.",
             badgeKey = "sun",
-            xpBonus = 55
+            xpBonus = 55,
+            legacyTitle = "Sunbeam Belly Rub"
         ),
         RewardBlueprint(
-            title = "Golden Collar Tag",
-            description = "Progress doesn't have to be loud to make Ace proud.",
+            title = "Golden Name Tag",
+            description = "Progress doesn't have to be loud for your companion to celebrate.",
             badgeKey = "tag",
-            xpBonus = 60
+            xpBonus = 60,
+            legacyTitle = "Golden Collar Tag"
         ),
         RewardBlueprint(
-            title = "Plush Cloud Bed",
-            description = "A reminder to pause, breathe, and rest with your buddy.",
+            title = "Cloud-Soft Cozy Corner",
+            description = "A reminder to pause, breathe, and enjoy a cozy moment together.",
             badgeKey = "bed",
-            xpBonus = 65
+            xpBonus = 65,
+            legacyTitle = "Plush Cloud Bed"
         ),
         RewardBlueprint(
-            title = "Champion Tennis Ball",
-            description = "Tiny wins build giant tail wags—keep going gently!",
+            title = "Champion Playtime Token",
+            description = "Tiny wins unlock another playful moment. Keep going gently!",
             badgeKey = "ball",
-            xpBonus = 75
+            xpBonus = 75,
+            legacyTitle = "Champion Tennis Ball"
         )
     )
 
+    fun firstUnclaimedReward(unlockedTitles: Set<String>): RewardBlueprint? =
+        rewardPool.firstOrNull {
+            it.title !in unlockedTitles && it.legacyTitle !in unlockedTitles
+        }
+
     val positiveAffirmations: List<String> = listOf(
-        "Tiny step done! Ace is excited about those treats!",
-        "Gentle momentum! Look at Ace's ears perk up.",
-        "You broke through the friction—Ace is glowing with pride!",
+        "Tiny step done! Treats earned.",
+        "Gentle momentum! That was a lovely little win.",
+        "You broke through the friction—well done!",
         "One small win, zero pressure. Treats added!",
-        "Ace's mood just brightened up!",
-        "Every micro-step makes today lighter for both of you."
+        "Your companion's mood just brightened up!",
+        "Every micro-step makes today lighter for you both."
     )
 }
