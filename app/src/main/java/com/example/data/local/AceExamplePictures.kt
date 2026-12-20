@@ -27,7 +27,7 @@ object AceExamplePictures {
         val legacyDirectory = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "Pawgress Examples"
+                "ChorePaws Examples"
             ).apply {
                 if (!exists() && !mkdirs()) {
                     throw IOException("Couldn't create the example pictures folder.")
@@ -39,14 +39,14 @@ object AceExamplePictures {
 
         try {
             images.forEach { (expression, drawableRes) ->
-                val fileName = "Pawgress_Ace_${expression}.jpg"
+                val fileName = "ChorePaws_Ace_${expression}.jpg"
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         put(
                             MediaStore.Images.Media.RELATIVE_PATH,
-                            "${Environment.DIRECTORY_PICTURES}/Pawgress Examples"
+                            "${Environment.DIRECTORY_PICTURES}/ChorePaws Examples"
                         )
                         put(MediaStore.Images.Media.IS_PENDING, 1)
                     } else {

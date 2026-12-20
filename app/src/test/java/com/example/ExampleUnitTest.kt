@@ -142,6 +142,22 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun rewardAndCelebrationCopyIsNotDogSpecific() {
+        val oldRewardTitles = StarterTemplates.rewardPool.mapNotNull { it.legacyTitle }.toSet()
+        assertEquals(null, StarterTemplates.firstUnclaimedReward(oldRewardTitles))
+
+        val allCopy = (
+            StarterTemplates.rewardPool.flatMap { listOf(it.title, it.description) } +
+                StarterTemplates.positiveAffirmations
+            ).joinToString(" ").lowercase()
+
+        assertFalse(Regex("\\bace\\b").containsMatchIn(allCopy))
+        assertFalse(allCopy.contains("pup"))
+        assertFalse(allCopy.contains("tail wag"))
+        assertFalse(allCopy.contains("fetch"))
+    }
+
+    @Test
     fun moodMessagesUseTheSelectedCompanionName() {
         assertEquals(
             "Nala misses you! Even one 30-second step earns them a crunchy snack.",

@@ -130,7 +130,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = spotlight?.chore?.title ?: "Pawgress",
+                text = spotlight?.chore?.title ?: "ChorePaws",
                 style = TextStyle(
                     color = ColorProvider(primaryColor),
                     fontSize = 12.sp,

@@ -27,7 +27,9 @@ private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDat
     name = "sproutstep_preferences"
 )
 
-class UserPreferencesDataStore(private val context: Context) {
+class UserPreferencesDataStore(private val dataStore: DataStore<Preferences>) {
+
+    constructor(context: Context) : this(context.userPrefsDataStore)
 
     private object Keys {
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
@@ -48,6 +50,7 @@ class UserPreferencesDataStore(private val context: Context) {
         val REMINDER_WINDOW = stringPreferencesKey("reminder_window")
         val ENERGY_FILTER = stringPreferencesKey("energy_filter")
         val HAS_SEEDED_INITIAL = booleanPreferencesKey("has_seeded_initial")
+        val HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
         val SKIPPED_STEP_ID = longPreferencesKey("skipped_step_id")
         val HIDDEN_TEMPLATE_IDS = stringSetPreferencesKey("hidden_template_ids")
         val COMPANION_BREED = stringPreferencesKey("companion_breed")
@@ -61,7 +64,7 @@ class UserPreferencesDataStore(private val context: Context) {
         val CUSTOM_COMPANION_ECSTATIC = stringPreferencesKey("custom_companion_ecstatic")
     }
 
-    val preferencesFlow: Flow<UserPreferences> = context.userPrefsDataStore.data.map { prefs ->
+    val preferencesFlow: Flow<UserPreferences> = dataStore.data.map { prefs ->
         UserPreferences(
             themePalette = prefs[Keys.THEME_PALETTE]
                 ?.let { name -> ThemePalette.entries.firstOrNull { it.name == name } }
@@ -105,6 +108,8 @@ class UserPreferencesDataStore(private val context: Context) {
             energyFilter = prefs[Keys.ENERGY_FILTER]
                 ?.let { name -> EnergyLevel.entries.firstOrNull { it.name == name } },
             hasSeededInitialData = prefs[Keys.HAS_SEEDED_INITIAL] ?: false,
+            hasSeenOnboarding = prefs[Keys.HAS_SEEN_ONBOARDING]
+                ?: (prefs[Keys.HAS_SEEDED_INITIAL] ?: false),
             skippedStepId = prefs[Keys.SKIPPED_STEP_ID],
             hiddenTemplateIds = prefs[Keys.HIDDEN_TEMPLATE_IDS] ?: emptySet()
         )
@@ -113,15 +118,15 @@ class UserPreferencesDataStore(private val context: Context) {
     suspend fun getPreferencesOnce(): UserPreferences = preferencesFlow.first()
 
     suspend fun setThemePalette(palette: ThemePalette) {
-        context.userPrefsDataStore.edit { it[Keys.THEME_PALETTE] = palette.name }
+        dataStore.edit { it[Keys.THEME_PALETTE] = palette.name }
     }
 
     suspend fun setDarkMode(mode: DarkModePreference) {
-        context.userPrefsDataStore.edit { it[Keys.DARK_MODE] = mode.name }
+        dataStore.edit { it[Keys.DARK_MODE] = mode.name }
     }
 
     suspend fun updateCustomColors(config: CustomColorSchemeConfig) {
-        context.userPrefsDataStore.edit {
+        dataStore.edit {
             it[Keys.CUSTOM_PRIMARY] = config.primaryArgb
             it[Keys.CUSTOM_ACCENT] = config.accentArgb
             it[Keys.CUSTOM_BACKDROP] = config.backdropArgb
@@ -130,11 +135,11 @@ class UserPreferencesDataStore(private val context: Context) {
     }
 
     suspend fun setDailyStepGoal(goal: Int) {
-        context.userPrefsDataStore.edit { it[Keys.DAILY_STEP_GOAL] = goal.coerceIn(1, 10) }
+        dataStore.edit { it[Keys.DAILY_STEP_GOAL] = goal.coerceIn(1, 10) }
     }
 
     suspend fun addRewards(xpDelta: Int, treatsDelta: Int) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val currentXp = prefs[Keys.TOTAL_XP] ?: 0
             val currentTreats = prefs[Keys.TREATS_BALANCE] ?: 20
             prefs[Keys.TOTAL_XP] = (currentXp + xpDelta).coerceAtLeast(0)
@@ -148,7 +153,7 @@ class UserPreferencesDataStore(private val context: Context) {
         todayKey: String
     ): Boolean {
         var success = false
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val currentTreats = prefs[Keys.TREATS_BALANCE] ?: 20
             if (currentTreats >= costTreats) {
                 prefs[Keys.TREATS_BALANCE] = currentTreats - costTreats
@@ -164,35 +169,35 @@ class UserPreferencesDataStore(private val context: Context) {
     }
 
     suspend fun setGentleMotion(enabled: Boolean) {
-        context.userPrefsDataStore.edit { it[Keys.GENTLE_MOTION] = enabled }
+        dataStore.edit { it[Keys.GENTLE_MOTION] = enabled }
     }
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
-        context.userPrefsDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+        dataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
     suspend fun setDogName(name: String) {
         val cleaned = name.trim().take(24).ifBlank { "Ace" }
-        context.userPrefsDataStore.edit { it[Keys.DOG_NAME] = cleaned }
+        dataStore.edit { it[Keys.DOG_NAME] = cleaned }
     }
 
     suspend fun setRemindersEnabled(enabled: Boolean) {
-        context.userPrefsDataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
+        dataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
     }
 
     suspend fun setReminderWindow(window: ReminderWindow) {
-        context.userPrefsDataStore.edit { it[Keys.REMINDER_WINDOW] = window.name }
+        dataStore.edit { it[Keys.REMINDER_WINDOW] = window.name }
     }
 
     suspend fun setCompanionBreed(breed: CompanionBreed) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.COMPANION_BREED] = breed.name
             prefs[Keys.IS_CUSTOM_COMPANION] = false
         }
     }
 
     suspend fun setCustomCompanion(config: CustomCompanionConfig) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.IS_CUSTOM_COMPANION] = true
             prefs[Keys.CUSTOM_COMPANION_NAME] = config.customName
             prefs[Keys.CUSTOM_COMPANION_SPECIES] = config.species.name
@@ -205,38 +210,50 @@ class UserPreferencesDataStore(private val context: Context) {
     }
 
     suspend fun clearCustomCompanion() {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.IS_CUSTOM_COMPANION] = false
         }
     }
 
     suspend fun setEnergyFilter(filter: EnergyLevel?) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             if (filter == null) prefs.remove(Keys.ENERGY_FILTER)
             else prefs[Keys.ENERGY_FILTER] = filter.name
         }
     }
 
     suspend fun markInitialSeeded() {
-        context.userPrefsDataStore.edit { it[Keys.HAS_SEEDED_INITIAL] = true }
+        dataStore.edit { it[Keys.HAS_SEEDED_INITIAL] = true }
+    }
+
+    suspend fun initializeOnboarding(hasSeededInitialData: Boolean) {
+        dataStore.edit { prefs ->
+            if (Keys.HAS_SEEN_ONBOARDING !in prefs) {
+                prefs[Keys.HAS_SEEN_ONBOARDING] = hasSeededInitialData
+            }
+        }
+    }
+
+    suspend fun markOnboardingSeen() {
+        dataStore.edit { it[Keys.HAS_SEEN_ONBOARDING] = true }
     }
 
     suspend fun setSkippedStepId(stepId: Long?) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             if (stepId == null) prefs.remove(Keys.SKIPPED_STEP_ID)
             else prefs[Keys.SKIPPED_STEP_ID] = stepId
         }
     }
 
     suspend fun hideTemplate(templateId: String) {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val current = prefs[Keys.HIDDEN_TEMPLATE_IDS] ?: emptySet()
             prefs[Keys.HIDDEN_TEMPLATE_IDS] = current + templateId
         }
     }
 
     suspend fun restoreHiddenTemplates() {
-        context.userPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(Keys.HIDDEN_TEMPLATE_IDS)
         }
     }

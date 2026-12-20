@@ -79,6 +79,7 @@ class SproutStepRepository(
 
     suspend fun ensureSeeded() {
         val prefs = prefsStore.getPreferencesOnce()
+        prefsStore.initializeOnboarding(prefs.hasSeededInitialData)
         val todayKey = todayDateKey()
         if (!prefs.hasSeededInitialData && dao.getTotalChoreCount() == 0) {
             val starterIds = listOf("tpl_water_hydrate", "tpl_kitchen_sink", "tpl_bedroom_rescue")
@@ -436,7 +437,7 @@ class SproutStepRepository(
 
         val existingRewards = dao.getUnlockedRewardsOnce()
         val unlockedTitles = existingRewards.map { it.title }.toSet()
-        val blueprint = StarterTemplates.rewardPool.firstOrNull { it.title !in unlockedTitles }
+        val blueprint = StarterTemplates.firstUnclaimedReward(unlockedTitles)
             ?: StarterTemplates.rewardPool[existingRewards.size % StarterTemplates.rewardPool.size]
 
         val reward = UnlockedRewardEntity(
@@ -495,6 +496,8 @@ class SproutStepRepository(
         prefsStore.setCustomCompanion(config)
         onWidgetSyncRequested()
     }
+
+    suspend fun markOnboardingSeen() = prefsStore.markOnboardingSeen()
 
     suspend fun setRemindersEnabled(enabled: Boolean) = prefsStore.setRemindersEnabled(enabled)
     suspend fun setReminderWindow(window: ReminderWindow) = prefsStore.setReminderWindow(window)

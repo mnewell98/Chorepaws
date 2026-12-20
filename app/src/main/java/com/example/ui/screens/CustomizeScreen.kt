@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,9 +71,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.AceExamplePictures
 import com.example.data.model.CompanionBreed
@@ -101,6 +107,7 @@ fun CustomizeScreen(
     onSelectReminderWindow: (ReminderWindow) -> Unit,
     onSelectCompanionBreed: (CompanionBreed) -> Unit,
     onSaveCustomCompanion: (CustomCompanionConfig) -> Unit,
+    onShowQuickStart: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -109,6 +116,7 @@ fun CustomizeScreen(
     var widgetPinMessage by remember { mutableStateOf<String?>(null) }
     var customImageError by remember { mutableStateOf<String?>(null) }
     var examplePicturesMessage by remember { mutableStateOf<String?>(null) }
+    var feedbackError by remember { mutableStateOf<String?>(null) }
     var isSavingExamplePictures by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -120,7 +128,7 @@ fun CustomizeScreen(
             try {
                 val savedCount = AceExamplePictures.saveToPictures(context)
                 examplePicturesMessage =
-                    "Saved Ace's $savedCount example pictures to Pictures/Pawgress Examples."
+                    "Saved Ace's $savedCount example pictures to Pictures/ChorePaws Examples."
             } catch (exception: Exception) {
                 examplePicturesMessage =
                     "Couldn't save the example pictures. Check storage access and try again."
@@ -747,7 +755,7 @@ fun CustomizeScreen(
                             onClick = {
                                 requestPinWidget(
                                     SproutStepWidgetReceiver::class.java,
-                                    "Pawgress Task Widget"
+                                    "ChorePaws Task Widget"
                                 )
                             },
                             shape = RoundedCornerShape(16.dp),
@@ -767,6 +775,63 @@ fun CustomizeScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("Help and app information", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Your chores and preferences are stored on this device. ChorePaws does not use an account or cloud sync. Android device backup may include app data depending on your device and backup settings. There is no in-app export or cloud restore; uninstalling may remove local data unless Android restores it from backup.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Version ${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = onShowQuickStart,
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text("Show the quick-start guide")
+                        }
+                        Button(
+                            onClick = {
+                                feedbackError = null
+                                try {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://github.com/mnewell98/pawgress/issues")
+                                        )
+                                    )
+                                } catch (exception: ActivityNotFoundException) {
+                                    feedbackError = "No browser is available to open feedback. Visit github.com/mnewell98/pawgress/issues."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text("Send feedback")
+                        }
+                        Text(
+                            "When reporting an issue, include your Android version, device model, app version, and steps to reproduce it. No diagnostics are sent automatically.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        feedbackError?.let { message ->
+                            Text(message, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -812,14 +877,19 @@ private fun ColorSwatchRow(
                             },
                             shape = CircleShape
                         )
-                        .clickable { onSelect(argb) }
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(argb) }
+                        )
+                        .semantics { contentDescription = "$name color" }
                         .testTag("${tagPrefix}_${name.lowercase()}"),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSelected) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = "$name selected",
+                            contentDescription = null,
                             tint = checkTint,
                             modifier = Modifier.size(20.dp)
                         )

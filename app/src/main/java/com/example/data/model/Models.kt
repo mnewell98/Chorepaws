@@ -547,6 +547,7 @@ data class UserPreferences(
     val customCompanion: CustomCompanionConfig = CustomCompanionConfig(),
     val energyFilter: EnergyLevel? = null,
     val hasSeededInitialData: Boolean = false,
+    val hasSeenOnboarding: Boolean = false,
     val skippedStepId: Long? = null,
     val hiddenTemplateIds: Set<String> = emptySet()
 )
