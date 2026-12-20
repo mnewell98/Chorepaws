@@ -1,4 +1,4 @@
-# ChorePaws v1.0.0 — Tester Preview
+# ChorePaws v1.0.3 — Tester Preview
 
 ChorePaws turns household chores into small, manageable steps so it is easier to make progress at your own pace. It includes gentle chore plans, custom chores, progress and rewards, configurable companions, reminders, and home-screen widgets.
 
